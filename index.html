@@ -20,15 +20,18 @@
 
     header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
     .top-bar { display: flex; gap: 6px; align-items: center; }
-    .search-box { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #f9fafb; outline: none; }
+    .search-box { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #f9fafb; outline: none; min-width: 0; }
     .search-box:focus { border-color: var(--primary); background: #fff; }
     .view-btn { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .add-btn { background: var(--primary); color: #fff; border-color: var(--primary); text-decoration: none; }
     .controls-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
     .sort-select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; background: #fff; color: var(--text); }
     .chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: 0 0 auto; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; color: var(--text); cursor: pointer; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+    .sync-bar { font-size: 11px; color: var(--primary); text-align: center; padding: 4px; background: #eff6ff; display: none; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 12px; }
     .card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; display: flex; flex-direction: column; position: relative; transition: opacity 0.2s; }
@@ -94,9 +97,9 @@
 
 <header>
   <div class="top-bar">
-    <input id="searchInput" class="search-box" type="search" placeholder="検索（タイトル・タグ・持ち物など）" oninput="renderList()">
-    <a id="unprocessedLink" class="view-btn" href="#" target="_blank" rel="noopener" style="display:none; text-decoration:none; color:#1a73e8;">＋追加</a>
-    <button id="viewToggleBtn" class="view-btn" onclick="toggleViewMode()">☰ リスト</button>
+    <input id="searchInput" class="search-box" type="search" placeholder="検索（タイトル・タグ・持ち物）" oninput="renderList()">
+    <a id="unprocessedLink" class="view-btn add-btn" href="#" target="_blank" rel="noopener">＋追加</a>
+    <button id="viewToggleBtn" class="view-btn" onclick="toggleViewMode()">⊞ カード</button>
   </div>
   <div class="controls-row">
     <select id="sortSelect" class="sort-select" onchange="renderList()">
@@ -108,7 +111,8 @@
   </div>
 </header>
 
-<div id="listContainer" class="grid"><div class="loading">読み込み中...</div></div>
+<div id="syncBar" class="sync-bar">最新データを確認中...</div>
+<div id="listContainer" class="list-view"><div class="loading">読み込み中...</div></div>
 
 <!-- 詳細モーダル -->
 <div id="detailModal" class="modal">
@@ -162,33 +166,90 @@
 <div id="toast" class="toast">保存しました</div>
 
 <script>
-  // ★STEP 1でコピーしたGASウェブアプリのURL（末尾 /exec）を貼り付け
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz9X3gFQhkA5qoz5gURUIqxrBIqSymNtcXvfd14yU1Xmjg2MTgQu8mQzGjiREq6YDmNpg/exec";
+  // ★1. STEP 1でコピーしたGASウェブアプリのURL（末尾 /exec）
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzdqlgLJOYxZIWCZ95nTcNAEfUgJbOXzj5kwK62gMjyXzC7UWn6pOSlks5Xkhq7ym9o/exec";
+  // ★2. 「00_未処理プリント」フォルダのURL（これで起動0秒で＋追加ボタンが使えます）
+  const UNPROCESSED_FOLDER_URL = "https://drive.google.com/drive/folders/1sN6CCtsGay0c7MhhQ5IgaERb_tCr35F-?hl=ja";
 
+  const CACHE_KEY = "family_prints_cache_v5";
   const PRESET_TAGS = ["コナ", "モナ", "パパ", "ママ", "家族", "小学校", "幼稚園", "習い事", "要対応"];
   let allItems = [];
   let currentFilter = "all";
-  let viewMode = "card";
+  let viewMode = "list"; // デフォルトを軽量なリスト表示に設定
   let currentItem = null;
 
-  // 初期データ読み込み
+  // 起動直後に＋追加ボタンとキャッシュを即座に表示（待ち時間ほぼゼロ）
+  (function initInstantUI() {
+    const link = document.getElementById("unprocessedLink");
+    if (UNPROCESSED_FOLDER_URL && UNPROCESSED_FOLDER_URL.startsWith("http")) {
+      link.href = UNPROCESSED_FOLDER_URL;
+    } else {
+      link.style.display = "none";
+    }
+
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.unprocessedUrl && (!UNPROCESSED_FOLDER_URL || !UNPROCESSED_FOLDER_URL.startsWith("http"))) {
+          link.href = parsed.unprocessedUrl;
+          link.style.display = "inline-block";
+        }
+        if (Array.isArray(parsed.items)) {
+          allItems = parsed.items;
+          renderFilterChips();
+          renderList();
+        }
+      }
+    } catch (e) {}
+  })();
+
+  // 裏側で最新データを取得して差し替え
   window.onload = async () => {
+    const syncBar = document.getElementById("syncBar");
+    if (allItems.length > 0) syncBar.style.display = "block";
+
     try {
       const res = await fetch(GAS_API_URL);
       const data = await res.json();
       if (data.status !== "ok") throw new Error(data.message || "取得エラー");
+
       allItems = data.items || [];
       if (data.unprocessedUrl) {
         const link = document.getElementById("unprocessedLink");
         link.href = data.unprocessedUrl;
         link.style.display = "inline-block";
       }
+
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+          items: allItems,
+          unprocessedUrl: data.unprocessedUrl || UNPROCESSED_FOLDER_URL
+        }));
+      } catch (e) {}
+
       renderFilterChips();
       renderList();
     } catch (err) {
-      document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
+      if (allItems.length === 0) {
+        document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
+      } else {
+        showToast("最新データの取得に失敗しました（キャッシュ表示中）");
+      }
+    } finally {
+      syncBar.style.display = "none";
     }
   };
+
+  // キャッシュを最新状態に保つ（編集時に即時反映）
+  function saveLocalCache() {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({
+        items: allItems,
+        unprocessedUrl: document.getElementById("unprocessedLink").href
+      }));
+    } catch (e) {}
+  }
 
   // スマホの「戻る」操作でアプリ終了を防ぎ、詳細画面を閉じる
   window.addEventListener("popstate", () => {
@@ -200,7 +261,6 @@
     }
   });
 
-  // 上部フィルタをタグと完全連動させて動的生成
   function renderFilterChips() {
     const dynamicTags = new Set(PRESET_TAGS);
     allItems.forEach(item => (item.tags || []).forEach(t => dynamicTags.add(t)));
@@ -250,7 +310,6 @@
       return true;
     });
 
-    // 並べ替え（ピン留めのみ最上部、グレーアウトは元の位置）
     filtered.sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       if (sortType === "date_desc") return (b.date || "").localeCompare(a.date || "") || b.rowIndex - a.rowIndex;
@@ -273,7 +332,7 @@
 
     if (viewMode === "card") {
       container.innerHTML = filtered.map(item => `
-        <div class="card ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${item.groupId}')">
+        <div class="card ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="thumb-wrap">
             ${item.coverUrl ? `<img class="thumb" src="${item.coverUrl}" loading="lazy">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:12px;">画像なし</div>`}
             <div class="badges-top">
@@ -299,7 +358,7 @@
       `).join("");
     } else {
       container.innerHTML = filtered.map(item => `
-        <div class="list-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${item.groupId}')">
+        <div class="list-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="list-top">
             <span>${item.pinned ? '📌 ' : ''}${item.watching ? '👀 ' : ''}${item.starred ? '⭐ ' : ''}${item.date}${item.count > 1 ? `（全${item.count}枚）` : ''}</span>
             <div class="checks">
@@ -324,11 +383,23 @@
     if (!currentItem) return;
 
     const gallery = document.getElementById("gallery");
-    if (currentItem.images.length > 0) {
+    if (currentItem.images && currentItem.images.length > 0) {
       gallery.style.display = "flex";
-      gallery.innerHTML = currentItem.images.map(url => `
-        <div class="slide"><a href="${url}" target="_blank" rel="noopener"><img src="${url}"></a></div>
-      `).join("");
+      gallery.innerHTML = currentItem.images.map(imgObj => {
+        const url = typeof imgObj === "string" ? imgObj : imgObj.url;
+        const isPdf = typeof imgObj === "object" && imgObj.isPdf;
+        const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        const fileId = match ? match[1] : "";
+
+        if (isPdf && fileId) {
+          return `
+            <div class="slide" style="flex-direction:column; gap:6px; padding:0;">
+              <iframe src="https://drive.google.com/file/d/${fileId}/preview" style="width:100%; height:56vh; border:none; background:#fff;"></iframe>
+              <a href="https://drive.google.com/file/d/${fileId}/view" target="_blank" rel="noopener" style="color:#fff; font-size:12px; text-decoration:underline; padding-bottom:6px;">📄 PDFを別画面で拡大表示</a>
+            </div>`;
+        }
+        return `<div class="slide"><a href="${url}" target="_blank" rel="noopener"><img src="${url}"></a></div>`;
+      }).join("");
       gallery.scrollLeft = 0;
     } else {
       gallery.style.display = "none";
@@ -366,6 +437,7 @@
   }
 
   async function postUpdate(rowIndex, updates, successMsg) {
+    saveLocalCache();
     try {
       const res = await fetch(GAS_API_URL, {
         method: "POST",
@@ -411,13 +483,16 @@
   }
 
   function updatePageIndicator() {
-    if (!currentItem || currentItem.images.length === 0) {
+    if (!currentItem || !currentItem.images || currentItem.images.length === 0) {
       document.getElementById("pageIndicator").textContent = "画像なし";
       return;
     }
     const gallery = document.getElementById("gallery");
     const page = Math.round(gallery.scrollLeft / (gallery.clientWidth || 1)) + 1;
-    document.getElementById("pageIndicator").textContent = `${page} / ${currentItem.images.length} 枚（画像タップで拡大）`;
+    const isPdf = typeof currentItem.images[page - 1] === "object" && currentItem.images[page - 1].isPdf;
+    document.getElementById("pageIndicator").textContent = isPdf
+      ? `${page} / ${currentItem.images.length}（PDF）`
+      : `${page} / ${currentItem.images.length} 枚（タップで拡大）`;
   }
 
   function updateButtons() {
