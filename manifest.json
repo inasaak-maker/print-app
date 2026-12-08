@@ -1,0 +1,8 @@
+{
+  "name": "我が家のプリント管理",
+  "short_name": "プリント管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1a73e8"
+}
