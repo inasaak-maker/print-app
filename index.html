@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="プリント管理">
+  <meta name="theme-color" content="#1a73e8">
+  <link rel="manifest" href="manifest.json">
+  <title>我が家のプリント管理</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #ffffff; --text: #1f2937; --sub: #6b7280;
+      --primary: #1a73e8; --border: #e5e7eb; --star: #f59e0b; --ok: #10b981;
+      --pin: #ef4444; --watch: #8b5cf6; --gray: #6b7280;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
+    .top-bar { display: flex; gap: 6px; align-items: center; }
+    .search-box { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #f9fafb; outline: none; }
+    .search-box:focus { border-color: var(--primary); background: #fff; }
+    .view-btn { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .controls-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .sort-select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; background: #fff; color: var(--text); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: 0 0 auto; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; color: var(--text); cursor: pointer; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 12px; }
+    .card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; display: flex; flex-direction: column; position: relative; transition: opacity 0.2s; }
+    .card.pinned-card { border: 2px solid #fca5a5; }
+    .thumb-wrap { position: relative; width: 100%; aspect-ratio: 4/3; background: #e5e7eb; overflow: hidden; }
+    .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge-count { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,0.7); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px; }
+    .badges-top { position: absolute; left: 6px; top: 6px; display: flex; gap: 3px; font-size: 14px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4)); }
+    .card-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+
+    .list-view { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+    .list-item { background: var(--card); border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer; display: flex; flex-direction: column; gap: 5px; border-left: 4px solid transparent; transition: opacity 0.2s; }
+    .list-item.pinned-card { border-left-color: var(--pin); background: #fffbfb; }
+    .list-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--sub); }
+    .list-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
+    .list-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+
+    .grayed-item { opacity: 0.45; filter: grayscale(100%); background: #eceff1 !important; }
+
+    .meta { font-size: 11px; color: var(--sub); display: flex; justify-content: space-between; }
+    .title { font-size: 13.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 3px; }
+    .tag-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+    .deadline-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; }
+    .checks { display: flex; gap: 4px; }
+    .chk { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #f3f4f6; color: #9ca3af; }
+    .chk.done { background: #d1fae5; color: #065f46; font-weight: 600; }
+
+    .modal { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: none; flex-direction: column; overflow-y: auto; }
+    .modal.open { display: flex; }
+    .modal-header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; }
+    .btn-back { border: none; background: none; font-size: 15px; font-weight: 600; color: var(--primary); cursor: pointer; padding: 4px; }
+    .page-ind { font-size: 12px; font-weight: 600; color: var(--sub); }
+
+    .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #111; width: 100%; min-height: 48vh; max-height: 62vh; align-items: center; }
+    .gallery::-webkit-scrollbar { display: none; }
+    .slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; display: flex; justify-content: center; align-items: center; padding: 6px; }
+    .slide img { max-width: 100%; max-height: 60vh; object-fit: contain; border-radius: 4px; }
+
+    .detail-box { padding: 14px; display: flex; flex-direction: column; gap: 14px; background: var(--card); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+    .section-label { font-size: 11px; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+    .toggles-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .toggle-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 600; color: var(--sub); cursor: pointer; text-align: center; }
+    .toggle-btn.on { background: #d1fae5; border-color: var(--ok); color: #065f46; }
+    .toggle-btn.star-on { background: #fef3c7; border-color: var(--star); color: #92400e; }
+    .toggle-btn.pin-on { background: #fee2e2; border-color: var(--pin); color: #b91c1c; }
+    .toggle-btn.watch-on { background: #ede9fe; border-color: var(--watch); color: #5b21b6; }
+    .toggle-btn.gray-on { background: #e5e7eb; border-color: var(--gray); color: #374151; }
+
+    .tag-editor { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-btn { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: #f9fafb; font-size: 12px; color: var(--text); cursor: pointer; }
+    .tag-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+    .input-row { display: flex; gap: 6px; align-items: center; }
+    .text-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .btn-save { padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .info-block { background: #f9fafb; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+    .loading { text-align: center; padding: 40px; color: var(--sub); font-size: 14px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none; z-index: 100; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="top-bar">
+    <input id="searchInput" class="search-box" type="search" placeholder="検索（タイトル・タグ・持ち物など）" oninput="renderList()">
+    <a id="unprocessedLink" class="view-btn" href="#" target="_blank" rel="noopener" style="display:none; text-decoration:none; color:#1a73e8;">＋追加</a>
+    <button id="viewToggleBtn" class="view-btn" onclick="toggleViewMode()">☰ リスト</button>
+  </div>
+  <div class="controls-row">
+    <select id="sortSelect" class="sort-select" onchange="renderList()">
+      <option value="date_desc">新しい順</option>
+      <option value="date_asc">古い順</option>
+      <option value="deadline_asc">期限が近い順</option>
+    </select>
+    <div class="chips" id="filterChips"></div>
+  </div>
+</header>
+
+<div id="listContainer" class="grid"><div class="loading">読み込み中...</div></div>
+
+<!-- 詳細モーダル -->
+<div id="detailModal" class="modal">
+  <div class="modal-header">
+    <button class="btn-back" onclick="closeDetail()">← 一覧へ戻る</button>
+    <div id="pageIndicator" class="page-ind">1 / 1</div>
+  </div>
+  <div id="gallery" class="gallery" onscroll="updatePageIndicator()"></div>
+  <div class="detail-box">
+    <div>
+      <div class="section-label">ステータス</div>
+      <div class="toggles-3" style="margin-bottom:6px;">
+        <button id="btnPin" class="toggle-btn" onclick="toggleField('pinned')">📌 ピン留め</button>
+        <button id="btnWatch" class="toggle-btn" onclick="toggleField('watching')">👀 気になる</button>
+        <button id="btnStar" class="toggle-btn" onclick="toggleField('starred')">☆ スター</button>
+      </div>
+      <div class="toggles-3">
+        <button id="btnHusband" class="toggle-btn" onclick="toggleField('husbandChecked')">夫 確認</button>
+        <button id="btnWife" class="toggle-btn" onclick="toggleField('wifeChecked')">妻 確認</button>
+        <button id="btnGray" class="toggle-btn" onclick="toggleField('grayedOut')">🌫️ グレー</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">タグ（ワンタップで複数選択）</div>
+      <div id="tagEditor" class="tag-editor"></div>
+    </div>
+
+    <div>
+      <div class="section-label">期限設定（Googleカレンダー『プリント抽出予定』へ自動反映）</div>
+      <div class="input-row">
+        <input id="editDeadline" class="text-input" type="date">
+        <button class="btn-save" onclick="saveDeadline()">期限を反映</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">タイトル編集</div>
+      <div class="input-row">
+        <input id="editTitle" class="text-input" type="text" style="font-weight:600;">
+        <button class="btn-save" onclick="saveTitle()">保存</button>
+      </div>
+    </div>
+
+    <div id="metaDetail" style="font-size:12px; color:var(--sub);"></div>
+    <div class="info-block"><div class="section-label">AI要約・持ち物</div><div id="summaryText"></div></div>
+    <div id="calendarBlock" class="info-block" style="display:none;"><div class="section-label">カレンダー登録状況</div><div id="calendarText"></div></div>
+  </div>
+</div>
+
+<div id="toast" class="toast">保存しました</div>
+
+<script>
+  // ★STEP 1でコピーしたGASウェブアプリのURL（末尾 /exec）を貼り付け
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbz9X3gFQhkA5qoz5gURUIqxrBIqSymNtcXvfd14yU1Xmjg2MTgQu8mQzGjiREq6YDmNpg/exec";
+
+  const PRESET_TAGS = ["コナ", "モナ", "パパ", "ママ", "家族", "小学校", "幼稚園", "習い事", "要対応"];
+  let allItems = [];
+  let currentFilter = "all";
+  let viewMode = "card";
+  let currentItem = null;
+
+  // 初期データ読み込み
+  window.onload = async () => {
+    try {
+      const res = await fetch(GAS_API_URL);
+      const data = await res.json();
+      if (data.status !== "ok") throw new Error(data.message || "取得エラー");
+      allItems = data.items || [];
+      if (data.unprocessedUrl) {
+        const link = document.getElementById("unprocessedLink");
+        link.href = data.unprocessedUrl;
+        link.style.display = "inline-block";
+      }
+      renderFilterChips();
+      renderList();
+    } catch (err) {
+      document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
+    }
+  };
+
+  // スマホの「戻る」操作でアプリ終了を防ぎ、詳細画面を閉じる
+  window.addEventListener("popstate", () => {
+    const modal = document.getElementById("detailModal");
+    if (modal.classList.contains("open")) {
+      modal.classList.remove("open");
+      renderFilterChips();
+      renderList();
+    }
+  });
+
+  // 上部フィルタをタグと完全連動させて動的生成
+  function renderFilterChips() {
+    const dynamicTags = new Set(PRESET_TAGS);
+    allItems.forEach(item => (item.tags || []).forEach(t => dynamicTags.add(t)));
+
+    const fixedChips = [
+      { key: "all", label: "すべて" },
+      { key: "unchecked", label: "未確認" },
+      { key: "watching", label: "👀 気になる" },
+      { key: "star", label: "★ スター" }
+    ];
+    const tagChips = Array.from(dynamicTags).map(t => ({ key: `tag:${t}`, label: t }));
+    const allChips = [...fixedChips, ...tagChips];
+
+    document.getElementById("filterChips").innerHTML = allChips.map(c => `
+      <button class="chip ${currentFilter === c.key ? 'active' : ''}" onclick="setFilter('${escapeHtml(c.key)}')">${escapeHtml(c.label)}</button>
+    `).join("");
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    renderFilterChips();
+    renderList();
+  }
+
+  function toggleViewMode() {
+    viewMode = (viewMode === "card") ? "list" : "card";
+    document.getElementById("viewToggleBtn").textContent = (viewMode === "card") ? "☰ リスト" : "⊞ カード";
+    renderList();
+  }
+
+  function renderList() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const sortType = document.getElementById("sortSelect").value;
+
+    let filtered = allItems.filter(item => {
+      if (currentFilter === "unchecked" && (item.husbandChecked && item.wifeChecked)) return false;
+      if (currentFilter === "watching" && !item.watching) return false;
+      if (currentFilter === "star" && !item.starred) return false;
+      if (currentFilter.startsWith("tag:")) {
+        const tag = currentFilter.slice(4);
+        if (!(item.tags || []).includes(tag)) return false;
+      }
+      if (q) {
+        const text = `${item.title} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.date} ${item.deadline}`.toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // 並べ替え（ピン留めのみ最上部、グレーアウトは元の位置）
+    filtered.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (sortType === "date_desc") return (b.date || "").localeCompare(a.date || "") || b.rowIndex - a.rowIndex;
+      if (sortType === "date_asc") return (a.date || "").localeCompare(b.date || "") || a.rowIndex - b.rowIndex;
+      if (sortType === "deadline_asc") {
+        const da = a.deadline || "9999-99-99";
+        const db = b.deadline || "9999-99-99";
+        return da.localeCompare(db);
+      }
+      return 0;
+    });
+
+    const container = document.getElementById("listContainer");
+    container.className = (viewMode === "card") ? "grid" : "list-view";
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="loading">該当するプリントがありません</div>`;
+      return;
+    }
+
+    if (viewMode === "card") {
+      container.innerHTML = filtered.map(item => `
+        <div class="card ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${item.groupId}')">
+          <div class="thumb-wrap">
+            ${item.coverUrl ? `<img class="thumb" src="${item.coverUrl}" loading="lazy">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:12px;">画像なし</div>`}
+            <div class="badges-top">
+              ${item.pinned ? `<span>📌</span>` : ""}
+              ${item.watching ? `<span>👀</span>` : ""}
+              ${item.starred ? `<span>⭐</span>` : ""}
+            </div>
+            ${item.count > 1 ? `<div class="badge-count">全${item.count}枚</div>` : ""}
+          </div>
+          <div class="card-body">
+            <div class="meta"><span>${item.date}</span></div>
+            <div class="title">${escapeHtml(item.title)}</div>
+            <div class="tag-row">
+              ${item.deadline ? `<span class="deadline-pill">期限 ${item.deadline.slice(5)}</span>` : ""}
+              ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
+            </div>
+            <div class="checks" style="margin-top:auto; padding-top:4px;">
+              <span class="chk ${item.husbandChecked ? 'done' : ''}">夫${item.husbandChecked ? '✓' : ''}</span>
+              <span class="chk ${item.wifeChecked ? 'done' : ''}">妻${item.wifeChecked ? '✓' : ''}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    } else {
+      container.innerHTML = filtered.map(item => `
+        <div class="list-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${item.groupId}')">
+          <div class="list-top">
+            <span>${item.pinned ? '📌 ' : ''}${item.watching ? '👀 ' : ''}${item.starred ? '⭐ ' : ''}${item.date}${item.count > 1 ? `（全${item.count}枚）` : ''}</span>
+            <div class="checks">
+              <span class="chk ${item.husbandChecked ? 'done' : ''}">夫${item.husbandChecked ? '✓' : ''}</span>
+              <span class="chk ${item.wifeChecked ? 'done' : ''}">妻${item.wifeChecked ? '✓' : ''}</span>
+            </div>
+          </div>
+          <div class="list-title">${escapeHtml(item.title)}</div>
+          <div class="list-bottom">
+            <div class="tag-row">
+              ${item.deadline ? `<span class="deadline-pill">期限 ${item.deadline}</span>` : ""}
+              ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
+
+  function openDetail(groupId) {
+    currentItem = allItems.find(x => x.groupId === groupId);
+    if (!currentItem) return;
+
+    const gallery = document.getElementById("gallery");
+    if (currentItem.images.length > 0) {
+      gallery.style.display = "flex";
+      gallery.innerHTML = currentItem.images.map(url => `
+        <div class="slide"><a href="${url}" target="_blank" rel="noopener"><img src="${url}"></a></div>
+      `).join("");
+      gallery.scrollLeft = 0;
+    } else {
+      gallery.style.display = "none";
+      gallery.innerHTML = "";
+    }
+
+    document.getElementById("editTitle").value = currentItem.title;
+    document.getElementById("editDeadline").value = currentItem.deadline || "";
+    document.getElementById("metaDetail").textContent = `${currentItem.date} ｜ ${currentItem.genre} ｜ ${currentItem.media}`;
+    document.getElementById("summaryText").textContent = currentItem.summary || "（要約なし）";
+
+    const calBlock = document.getElementById("calendarBlock");
+    if (currentItem.calendar && currentItem.calendar !== "なし") {
+      calBlock.style.display = "block";
+      document.getElementById("calendarText").textContent = currentItem.calendar;
+    } else {
+      calBlock.style.display = "none";
+    }
+
+    renderTagEditor();
+    updateButtons();
+    updatePageIndicator();
+    document.getElementById("detailModal").classList.add("open");
+    history.pushState({ modal: true }, "");
+  }
+
+  function closeDetail() {
+    if (history.state && history.state.modal) {
+      history.back();
+    } else {
+      document.getElementById("detailModal").classList.remove("open");
+      renderFilterChips();
+      renderList();
+    }
+  }
+
+  async function postUpdate(rowIndex, updates, successMsg) {
+    try {
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ rowIndex, updates })
+      });
+      const json = await res.json();
+      if (json.status !== "ok") throw new Error(json.message);
+      showToast(json.calendarMsg || successMsg || "保存しました");
+    } catch (err) {
+      showToast("保存エラー: " + err.message);
+    }
+  }
+
+  function renderTagEditor() {
+    const allTagOptions = Array.from(new Set([...PRESET_TAGS, ...(currentItem.tags || [])]));
+    document.getElementById("tagEditor").innerHTML = allTagOptions.map(tag => {
+      const selected = (currentItem.tags || []).includes(tag);
+      return `<button class="tag-btn ${selected ? 'selected' : ''}" onclick="toggleTag('${escapeHtml(tag)}')">${selected ? '✓ ' : '+ '}${escapeHtml(tag)}</button>`;
+    }).join("");
+  }
+
+  function toggleTag(tag) {
+    if (currentItem.tags.includes(tag)) {
+      currentItem.tags = currentItem.tags.filter(t => t !== tag);
+    } else {
+      currentItem.tags.push(tag);
+    }
+    renderTagEditor();
+    postUpdate(currentItem.rowIndex, { tags: currentItem.tags }, "タグを更新しました");
+  }
+
+  function saveDeadline() {
+    const val = document.getElementById("editDeadline").value;
+    currentItem.deadline = val;
+    showToast("カレンダーに反映中...");
+    if (val) {
+      currentItem.calendar = `期限: ${val}（カレンダー登録済）`;
+      document.getElementById("calendarBlock").style.display = "block";
+      document.getElementById("calendarText").textContent = currentItem.calendar;
+    }
+    postUpdate(currentItem.rowIndex, { deadline: val }, "期限を保存しました");
+  }
+
+  function updatePageIndicator() {
+    if (!currentItem || currentItem.images.length === 0) {
+      document.getElementById("pageIndicator").textContent = "画像なし";
+      return;
+    }
+    const gallery = document.getElementById("gallery");
+    const page = Math.round(gallery.scrollLeft / (gallery.clientWidth || 1)) + 1;
+    document.getElementById("pageIndicator").textContent = `${page} / ${currentItem.images.length} 枚（画像タップで拡大）`;
+  }
+
+  function updateButtons() {
+    const setBtn = (id, flag, cls, onText, offText) => {
+      const el = document.getElementById(id);
+      el.className = "toggle-btn" + (flag ? " " + cls : "");
+      el.textContent = flag ? onText : offText;
+    };
+    setBtn("btnPin", currentItem.pinned, "pin-on", "📌 ピン留め中", "📌 ピン留め");
+    setBtn("btnWatch", currentItem.watching, "watch-on", "👀 気になる済", "👀 気になる");
+    setBtn("btnStar", currentItem.starred, "star-on", "★ スター済", "☆ スター");
+    setBtn("btnHusband", currentItem.husbandChecked, "on", "夫 確認済 ✓", "夫 確認");
+    setBtn("btnWife", currentItem.wifeChecked, "on", "妻 確認済 ✓", "妻 確認");
+    setBtn("btnGray", currentItem.grayedOut, "gray-on", "🌫️ グレー中", "🌫️ グレー");
+  }
+
+  function toggleField(field) {
+    currentItem[field] = !currentItem[field];
+    updateButtons();
+    const payload = {};
+    payload[field] = currentItem[field];
+    postUpdate(currentItem.rowIndex, payload, "更新しました");
+  }
+
+  function saveTitle() {
+    const newTitle = document.getElementById("editTitle").value.trim();
+    if (!newTitle) return;
+    currentItem.title = newTitle;
+    postUpdate(currentItem.rowIndex, { title: newTitle }, "タイトルを保存しました");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => { t.style.display = "none"; }, 2200);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
