@@ -16,24 +16,64 @@
       --pin: #ef4444; --watch: #8b5cf6; --gray: #6b7280;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    }
 
-    header { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
-    .top-bar { display: flex; gap: 6px; align-items: center; }
-    .search-box { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #f9fafb; outline: none; min-width: 0; }
+    /* 最上部ヘッダー（1段のみ） */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 8px 8px;
+      padding-top: max(8px, env(safe-area-inset-top));
+    }
+    .top-bar { display: flex; gap: 5px; align-items: center; }
+    .search-box {
+      flex: 1; min-width: 0;
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 13.5px; background: #f9fafb; outline: none;
+    }
     .search-box:focus { border-color: var(--primary); background: #fff; }
-    .view-btn { padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .add-btn { background: var(--primary); color: #fff; border-color: var(--primary); text-decoration: none; }
-    .controls-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-    .sort-select { padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; background: #fff; color: var(--text); }
-    .chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+    .sort-select {
+      padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; background: #fff; color: var(--text);
+      flex-shrink: 0;
+    }
+    .view-btn {
+      padding: 7px 8px; border: 1px solid var(--border); border-radius: 9px;
+      background: #fff; font-size: 12px; font-weight: 600; color: var(--text);
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .add-btn {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      text-decoration: none;
+    }
+
+    /* 最下部固定フィルタバー */
+    .bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: var(--card); border-top: 1px solid var(--border);
+      padding: 8px 10px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    }
+    .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
-    .chip { flex: 0 0 auto; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 12px; color: var(--text); cursor: pointer; }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+    .chip {
+      flex: 0 0 auto; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: #f9fafb;
+      font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .sync-bar { font-size: 11px; color: var(--primary); text-align: center; padding: 4px; background: #eff6ff; display: none; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 12px; }
+    /* カード表示 */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 10px; }
     .card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; display: flex; flex-direction: column; position: relative; transition: opacity 0.2s; }
     .card.pinned-card { border: 2px solid #fca5a5; }
     .thumb-wrap { position: relative; width: 100%; aspect-ratio: 4/3; background: #e5e7eb; overflow: hidden; }
@@ -42,24 +82,43 @@
     .badges-top { position: absolute; left: 6px; top: 6px; display: flex; gap: 3px; font-size: 14px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4)); }
     .card-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 
-    .list-view { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+    /* 標準リスト表示 */
+    .list-view { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px; }
     .list-item { background: var(--card); border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); cursor: pointer; display: flex; flex-direction: column; gap: 5px; border-left: 4px solid transparent; transition: opacity 0.2s; }
     .list-item.pinned-card { border-left-color: var(--pin); background: #fffbfb; }
     .list-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--sub); }
     .list-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
     .list-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
 
+    /* 2行の小リスト表示 */
+    .compact-view { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; }
+    .compact-item {
+      background: var(--card); border-radius: 8px; padding: 6px 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer;
+      display: flex; flex-direction: column; gap: 3px;
+      border-left: 3px solid transparent; transition: opacity 0.2s;
+    }
+    .compact-item.pinned-card { border-left-color: var(--pin); background: #fffbfb; }
+    .compact-row1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .compact-title {
+      font-size: 13.5px; font-weight: 700; line-height: 1.25;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+    }
+    .compact-row2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--sub); }
+    .compact-meta { display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; flex: 1; min-width: 0; }
+
     .grayed-item { opacity: 0.45; filter: grayscale(100%); background: #eceff1 !important; }
 
     .meta { font-size: 11px; color: var(--sub); display: flex; justify-content: space-between; }
     .title { font-size: 13.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .tag-row { display: flex; flex-wrap: wrap; gap: 3px; }
-    .tag-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
-    .deadline-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; }
-    .checks { display: flex; gap: 4px; }
-    .chk { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #f3f4f6; color: #9ca3af; }
+    .tag-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; white-space: nowrap; }
+    .deadline-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .checks { display: flex; gap: 3px; flex-shrink: 0; }
+    .chk { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #f3f4f6; color: #9ca3af; }
     .chk.done { background: #d1fae5; color: #065f46; font-weight: 600; }
 
+    /* 詳細モーダル */
     .modal { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: none; flex-direction: column; overflow-y: auto; }
     .modal.open { display: flex; }
     .modal-header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; }
@@ -90,29 +149,31 @@
     .btn-save { padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .info-block { background: #f9fafb; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
     .loading { text-align: center; padding: 40px; color: var(--sub); font-size: 14px; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none; z-index: 100; }
+    .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 100; white-space: nowrap; }
   </style>
 </head>
 <body>
 
 <header>
   <div class="top-bar">
-    <input id="searchInput" class="search-box" type="search" placeholder="検索（タイトル・タグ・持ち物）" oninput="renderList()">
-    <a id="unprocessedLink" class="view-btn add-btn" href="#" target="_blank" rel="noopener">＋追加</a>
-    <button id="viewToggleBtn" class="view-btn" onclick="toggleViewMode()">⊞ カード</button>
-  </div>
-  <div class="controls-row">
+    <input id="searchInput" class="search-box" type="search" placeholder="検索" oninput="renderList()">
     <select id="sortSelect" class="sort-select" onchange="renderList()">
-      <option value="date_desc">新しい順</option>
-      <option value="date_asc">古い順</option>
-      <option value="deadline_asc">期限が近い順</option>
+      <option value="date_desc">新着</option>
+      <option value="date_asc">古い</option>
+      <option value="deadline_asc">期限</option>
     </select>
-    <div class="chips" id="filterChips"></div>
+    <button id="viewToggleBtn" class="view-btn" onclick="cycleViewMode()">☰リスト</button>
+    <a id="unprocessedLink" class="view-btn add-btn" href="#" target="_blank" rel="noopener">＋追加</a>
   </div>
 </header>
 
 <div id="syncBar" class="sync-bar">最新データを確認中...</div>
 <div id="listContainer" class="list-view"><div class="loading">読み込み中...</div></div>
+
+<!-- 最下部固定フィルタバー -->
+<footer class="bottom-bar">
+  <div class="chips" id="filterChips"></div>
+</footer>
 
 <!-- 詳細モーダル -->
 <div id="detailModal" class="modal">
@@ -166,20 +227,82 @@
 <div id="toast" class="toast">保存しました</div>
 
 <script>
-  // ★1. STEP 1でコピーしたGASウェブアプリのURL（末尾 /exec）
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwG9YVrHBK6S3BTqI2rZgKRwiEchf0tG290APi1kIpGPBs6tMqaYcPTIlM2hrfpKV5Eug/exec";
-  // ★2. 「00_未処理プリント」フォルダのURL（これで起動0秒で＋追加ボタンが使えます）
   const UNPROCESSED_FOLDER_URL = "https://drive.google.com/drive/folders/1sN6CCtsGay0c7MhhQ5IgaERb_tCr35F-?hl=ja";
 
-  const CACHE_KEY = "family_prints_cache_v5";
+  const CACHE_KEY = "family_prints_cache_v6";
+  const VIEW_MODE_KEY = "family_prints_default_view";
   const PRESET_TAGS = ["コナ", "モナ", "パパ", "ママ", "家族", "小学校", "幼稚園", "習い事", "要対応"];
+  const VIEW_MODES = ["list", "compact", "card"];
+  const VIEW_LABELS = { list: "☰リスト", compact: "≡小リスト", card: "⊞カード" };
+
   let allItems = [];
   let currentFilter = "all";
-  let viewMode = "list"; // デフォルトを軽量なリスト表示に設定
+  let viewMode = "list";
   let currentItem = null;
 
-  // 起動直後に＋追加ボタンとキャッシュを即座に表示（待ち時間ほぼゼロ）
+  // 保存されたデフォルト表示を復元
+  function loadDefaultViewMode() {
+    try {
+      const saved = localStorage.getItem(VIEW_MODE_KEY);
+      if (VIEW_MODES.includes(saved)) viewMode = saved;
+    } catch (e) {}
+    updateViewButtonLabel();
+  }
+
+  function updateViewButtonLabel() {
+    document.getElementById("viewToggleBtn").textContent = VIEW_LABELS[viewMode] || "☰リスト";
+  }
+
+  // 表示切替（選んだ表示をそのまま次回起動のデフォルトに保存）
+  function cycleViewMode() {
+    const idx = VIEW_MODES.indexOf(viewMode);
+    viewMode = VIEW_MODES[(idx + 1) % VIEW_MODES.length];
+    try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) {}
+    updateViewButtonLabel();
+    renderList();
+    showToast(`${VIEW_LABELS[viewMode]}（デフォルトに設定）`);
+  }
+
+  // 手動期限またはカレンダー自動登録テキストから期限日（YYYY-MM-DD）を取得
+  function getEffectiveDeadline(item) {
+    if (item.deadline && /^\d{4}-\d{2}-\d{2}$/.test(item.deadline)) {
+      return item.deadline;
+    }
+    const cal = String(item.calendar || "").trim();
+    if (!cal || cal === "なし") return "";
+
+    // パターン1: 2026/12/20 または 2026-12-20 または 2026年12月20日
+    let m = cal.match(/(20\d{2})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
+    if (m) {
+      return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+    }
+
+    // パターン2: 12/20 または 12月20日（年はプリント日付または現在年から補完）
+    m = cal.match(/(?:^|[^\d])(\d{1,2})[\/月](\d{1,2})(?:日|[^\d]|$)/);
+    if (m) {
+      const month = Number(m[1]);
+      const day = Number(m[2]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        let baseYear = new Date().getFullYear();
+        let baseMonth = new Date().getMonth() + 1;
+        const dm = String(item.date || "").match(/(20\d{2})[\/\-](\d{1,2})/);
+        if (dm) {
+          baseYear = Number(dm[1]);
+          baseMonth = Number(dm[2]);
+        }
+        // 11〜12月のプリントで1〜3月の期限なら翌年扱い
+        if (baseMonth >= 11 && month <= 3) baseYear += 1;
+        return `${baseYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+    }
+    return "";
+  }
+
+  // 起動直後に＋追加ボタンとキャッシュを即座に表示
   (function initInstantUI() {
+    loadDefaultViewMode();
+
     const link = document.getElementById("unprocessedLink");
     if (UNPROCESSED_FOLDER_URL && UNPROCESSED_FOLDER_URL.startsWith("http")) {
       link.href = UNPROCESSED_FOLDER_URL;
@@ -204,7 +327,6 @@
     } catch (e) {}
   })();
 
-  // 裏側で最新データを取得して差し替え
   window.onload = async () => {
     const syncBar = document.getElementById("syncBar");
     if (allItems.length > 0) syncBar.style.display = "block";
@@ -221,27 +343,20 @@
         link.style.display = "inline-block";
       }
 
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({
-          items: allItems,
-          unprocessedUrl: data.unprocessedUrl || UNPROCESSED_FOLDER_URL
-        }));
-      } catch (e) {}
-
+      saveLocalCache();
       renderFilterChips();
       renderList();
     } catch (err) {
       if (allItems.length === 0) {
         document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
       } else {
-        showToast("最新データの取得に失敗しました（キャッシュ表示中）");
+        showToast("最新データの取得に失敗（キャッシュ表示中）");
       }
     } finally {
       syncBar.style.display = "none";
     }
   };
 
-  // キャッシュを最新状態に保つ（編集時に即時反映）
   function saveLocalCache() {
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify({
@@ -251,7 +366,6 @@
     } catch (e) {}
   }
 
-  // スマホの「戻る」操作でアプリ終了を防ぎ、詳細画面を閉じる
   window.addEventListener("popstate", () => {
     const modal = document.getElementById("detailModal");
     if (modal.classList.contains("open")) {
@@ -261,17 +375,25 @@
     }
   });
 
+  // 最下部フィルタ：全、未、コナ、モナ、★、👀、以下その他タグ
   function renderFilterChips() {
-    const dynamicTags = new Set(PRESET_TAGS);
-    allItems.forEach(item => (item.tags || []).forEach(t => dynamicTags.add(t)));
-
     const fixedChips = [
-      { key: "all", label: "すべて" },
-      { key: "unchecked", label: "未確認" },
-      { key: "watching", label: "👀 気になる" },
-      { key: "star", label: "★ スター" }
+      { key: "all", label: "全" },
+      { key: "unchecked", label: "未" },
+      { key: "tag:コナ", label: "コナ" },
+      { key: "tag:モナ", label: "モナ" },
+      { key: "star", label: "★" },
+      { key: "watching", label: "👀" }
     ];
-    const tagChips = Array.from(dynamicTags).map(t => ({ key: `tag:${t}`, label: t }));
+
+    const restTags = new Set(PRESET_TAGS.filter(t => t !== "コナ" && t !== "モナ"));
+    allItems.forEach(item => {
+      (item.tags || []).forEach(t => {
+        if (t !== "コナ" && t !== "モナ") restTags.add(t);
+      });
+    });
+
+    const tagChips = Array.from(restTags).map(t => ({ key: `tag:${t}`, label: t }));
     const allChips = [...fixedChips, ...tagChips];
 
     document.getElementById("filterChips").innerHTML = allChips.map(c => `
@@ -283,12 +405,7 @@
     currentFilter = filter;
     renderFilterChips();
     renderList();
-  }
-
-  function toggleViewMode() {
-    viewMode = (viewMode === "card") ? "list" : "card";
-    document.getElementById("viewToggleBtn").textContent = (viewMode === "card") ? "☰ リスト" : "⊞ カード";
-    renderList();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function renderList() {
@@ -304,7 +421,8 @@
         if (!(item.tags || []).includes(tag)) return false;
       }
       if (q) {
-        const text = `${item.title} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.date} ${item.deadline}`.toLowerCase();
+        const effDl = getEffectiveDeadline(item);
+        const text = `${item.title} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.date} ${effDl} ${item.calendar}`.toLowerCase();
         if (!text.includes(q)) return false;
       }
       return true;
@@ -315,15 +433,15 @@
       if (sortType === "date_desc") return (b.date || "").localeCompare(a.date || "") || b.rowIndex - a.rowIndex;
       if (sortType === "date_asc") return (a.date || "").localeCompare(b.date || "") || a.rowIndex - b.rowIndex;
       if (sortType === "deadline_asc") {
-        const da = a.deadline || "9999-99-99";
-        const db = b.deadline || "9999-99-99";
+        const da = getEffectiveDeadline(a) || "9999-99-99";
+        const db = getEffectiveDeadline(b) || "9999-99-99";
         return da.localeCompare(db);
       }
       return 0;
     });
 
     const container = document.getElementById("listContainer");
-    container.className = (viewMode === "card") ? "grid" : "list-view";
+    container.className = (viewMode === "card") ? "grid" : (viewMode === "compact" ? "compact-view" : "list-view");
 
     if (filtered.length === 0) {
       container.innerHTML = `<div class="loading">該当するプリントがありません</div>`;
@@ -331,7 +449,9 @@
     }
 
     if (viewMode === "card") {
-      container.innerHTML = filtered.map(item => `
+      container.innerHTML = filtered.map(item => {
+        const dl = getEffectiveDeadline(item);
+        return `
         <div class="card ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="thumb-wrap">
             ${item.coverUrl ? `<img class="thumb" src="${item.coverUrl}" loading="lazy">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#9ca3af;font-size:12px;">画像なし</div>`}
@@ -346,7 +466,7 @@
             <div class="meta"><span>${item.date}</span></div>
             <div class="title">${escapeHtml(item.title)}</div>
             <div class="tag-row">
-              ${item.deadline ? `<span class="deadline-pill">期限 ${item.deadline.slice(5)}</span>` : ""}
+              ${dl ? `<span class="deadline-pill">期限 ${dl.slice(5)}</span>` : ""}
               ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
             </div>
             <div class="checks" style="margin-top:auto; padding-top:4px;">
@@ -354,10 +474,34 @@
               <span class="chk ${item.wifeChecked ? 'done' : ''}">妻${item.wifeChecked ? '✓' : ''}</span>
             </div>
           </div>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
+    } else if (viewMode === "compact") {
+      container.innerHTML = filtered.map(item => {
+        const dl = getEffectiveDeadline(item);
+        const icons = `${item.pinned ? '📌' : ''}${item.watching ? '👀' : ''}${item.starred ? '⭐' : ''}`;
+        return `
+        <div class="compact-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
+          <div class="compact-row1">
+            <div class="compact-title">${icons ? icons + ' ' : ''}${escapeHtml(item.title)}</div>
+            ${dl ? `<span class="deadline-pill">期限 ${dl.slice(5)}</span>` : ""}
+          </div>
+          <div class="compact-row2">
+            <div class="compact-meta">
+              <span>${item.date ? item.date.slice(5) : ""}${item.count > 1 ? `(${item.count})` : ''}</span>
+              ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
+            </div>
+            <div class="checks">
+              <span class="chk ${item.husbandChecked ? 'done' : ''}">夫${item.husbandChecked ? '✓' : ''}</span>
+              <span class="chk ${item.wifeChecked ? 'done' : ''}">妻${item.wifeChecked ? '✓' : ''}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
     } else {
-      container.innerHTML = filtered.map(item => `
+      container.innerHTML = filtered.map(item => {
+        const dl = getEffectiveDeadline(item);
+        return `
         <div class="list-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="list-top">
             <span>${item.pinned ? '📌 ' : ''}${item.watching ? '👀 ' : ''}${item.starred ? '⭐ ' : ''}${item.date}${item.count > 1 ? `（全${item.count}枚）` : ''}</span>
@@ -369,12 +513,12 @@
           <div class="list-title">${escapeHtml(item.title)}</div>
           <div class="list-bottom">
             <div class="tag-row">
-              ${item.deadline ? `<span class="deadline-pill">期限 ${item.deadline}</span>` : ""}
+              ${dl ? `<span class="deadline-pill">期限 ${dl}</span>` : ""}
               ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
             </div>
           </div>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
     }
   }
 
@@ -407,7 +551,7 @@
     }
 
     document.getElementById("editTitle").value = currentItem.title;
-    document.getElementById("editDeadline").value = currentItem.deadline || "";
+    document.getElementById("editDeadline").value = getEffectiveDeadline(currentItem) || "";
     document.getElementById("metaDetail").textContent = `${currentItem.date} ｜ ${currentItem.genre} ｜ ${currentItem.media}`;
     document.getElementById("summaryText").textContent = currentItem.summary || "（要約なし）";
 
