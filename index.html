@@ -21,40 +21,42 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
 
-    /* 最上部ヘッダー（1段のみ） */
+    /* 最上部ヘッダー（1段のみ・コンパクト設計） */
     header {
       position: sticky; top: 0; z-index: 20;
       background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 8px 8px;
+      padding: 8px 6px;
       padding-top: max(8px, env(safe-area-inset-top));
     }
-    .top-bar { display: flex; gap: 5px; align-items: center; }
+    .top-bar { display: flex; gap: 4px; align-items: center; }
     .search-box {
-      flex: 1; min-width: 0;
-      padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px;
-      font-size: 13.5px; background: #f9fafb; outline: none;
+      flex: 1; min-width: 50px;
+      padding: 7px 8px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 13px; background: #f9fafb; outline: none;
     }
     .search-box:focus { border-color: var(--primary); background: #fff; }
     .sort-select {
-      padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border);
-      font-size: 12px; font-weight: 600; background: #fff; color: var(--text);
+      padding: 7px 2px; border-radius: 9px; border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 600; background: #fff; color: var(--text);
       flex-shrink: 0;
     }
     .view-btn {
-      padding: 7px 8px; border: 1px solid var(--border); border-radius: 9px;
-      background: #fff; font-size: 12px; font-weight: 600; color: var(--text);
+      padding: 7px 7px; border: 1px solid var(--border); border-radius: 9px;
+      background: #fff; font-size: 12px; font-weight: 700; color: var(--text);
       cursor: pointer; white-space: nowrap; flex-shrink: 0;
     }
+    .role-btn { background: #f3f4f6; color: #374151; }
+    .role-btn.husband { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+    .role-btn.wife { background: #fce7f3; border-color: #f9a8d4; color: #9d174d; }
     .add-btn {
       background: var(--primary); color: #fff; border-color: var(--primary);
-      text-decoration: none;
+      text-decoration: none; padding: 7px 9px;
     }
 
-    /* 最下部固定フィルタバー */
-/* 最下部固定フィルタバー */
+    /* 最下部固定フィルタバー（押しやすい大きめサイズ） */
     .bottom-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       background: var(--card); border-top: 1px solid var(--border);
@@ -116,9 +118,16 @@
 
     .meta { font-size: 11px; color: var(--sub); display: flex; justify-content: space-between; }
     .title { font-size: 13.5px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 3px; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
     .tag-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; white-space: nowrap; }
+
+    /* 期限バッジ（通常・3日以内・期限切れ） */
     .deadline-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .deadline-pill.dl-soon { background: #ffedd5; color: #c2410c; border: 1px solid #f97316; }
+    .deadline-pill.dl-overdue { background: #dc2626; color: #ffffff; }
+
+    .memo-preview { font-size: 11.5px; color: #4b5563; background: #fef9c3; padding: 3px 7px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     .checks { display: flex; gap: 3px; flex-shrink: 0; }
     .chk { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #f3f4f6; color: #9ca3af; }
     .chk.done { background: #d1fae5; color: #065f46; font-weight: 600; }
@@ -135,7 +144,7 @@
     .slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; display: flex; justify-content: center; align-items: center; padding: 6px; }
     .slide img { max-width: 100%; max-height: 60vh; object-fit: contain; border-radius: 4px; }
 
-    .detail-box { padding: 14px; display: flex; flex-direction: column; gap: 14px; background: var(--card); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+    .detail-box { padding: 14px; display: flex; flex-direction: column; gap: 14px; background: var(--card); padding-bottom: max(28px, env(safe-area-inset-bottom)); }
     .section-label { font-size: 11px; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
     .toggles-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .toggle-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 600; color: var(--sub); cursor: pointer; text-align: center; }
@@ -150,11 +159,13 @@
     .tag-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
 
     .input-row { display: flex; gap: 6px; align-items: center; }
-    .text-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .text-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .memo-area { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; background: #fffef5; }
     .btn-save { padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-delete { width: 100%; padding: 10px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #dc2626; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
     .info-block { background: #f9fafb; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
     .loading { text-align: center; padding: 40px; color: var(--sub); font-size: 14px; }
-    .toast { position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 100; white-space: nowrap; }
+    .toast { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; display: none; z-index: 100; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -167,7 +178,9 @@
       <option value="date_asc">古い</option>
       <option value="deadline_asc">期限</option>
     </select>
-    <button id="viewToggleBtn" class="view-btn" onclick="cycleViewMode()">☰リスト</button>
+    <button id="viewToggleBtn" class="view-btn" onclick="cycleViewMode()" title="表示切替">☰</button>
+    <button id="roleToggleBtn" class="view-btn role-btn" onclick="cycleUserRole()" title="自分切替">両方</button>
+    <button id="refreshBtn" class="view-btn" onclick="refreshData()" title="最新データ取得">↻</button>
     <a id="unprocessedLink" class="view-btn add-btn" href="#" target="_blank" rel="noopener">＋追加</a>
   </div>
 </header>
@@ -203,6 +216,14 @@
     </div>
 
     <div>
+      <div class="section-label">💬 家族のひとことメモ（カレンダー予定にも自動反映）</div>
+      <textarea id="editMemo" class="memo-area" rows="2" placeholder="例：振込完了、水筒は大きい方、先生に確認済など"></textarea>
+      <div style="text-align:right; margin-top:6px;">
+        <button class="btn-save" onclick="saveMemo()">メモを保存</button>
+      </div>
+    </div>
+
+    <div>
       <div class="section-label">タグ（ワンタップで複数選択）</div>
       <div id="tagEditor" class="tag-editor"></div>
     </div>
@@ -226,6 +247,8 @@
     <div id="metaDetail" style="font-size:12px; color:var(--sub);"></div>
     <div class="info-block"><div class="section-label">AI要約・持ち物</div><div id="summaryText"></div></div>
     <div id="calendarBlock" class="info-block" style="display:none;"><div class="section-label">カレンダー登録状況</div><div id="calendarText"></div></div>
+
+    <button class="btn-delete" onclick="deleteCurrentItem()">🗑️ このプリントを削除</button>
   </div>
 </div>
 
@@ -235,41 +258,59 @@
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwG9YVrHBK6S3BTqI2rZgKRwiEchf0tG290APi1kIpGPBs6tMqaYcPTIlM2hrfpKV5Eug/exec";
   const UNPROCESSED_FOLDER_URL = "https://drive.google.com/drive/folders/1sN6CCtsGay0c7MhhQ5IgaERb_tCr35F-?hl=ja";
 
-  const CACHE_KEY = "family_prints_cache_v6";
+  const CACHE_KEY = "family_prints_cache_v7";
   const VIEW_MODE_KEY = "family_prints_default_view";
+  const USER_ROLE_KEY = "family_prints_user_role";
   const PRESET_TAGS = ["コナ", "モナ", "パパ", "ママ", "家族", "小学校", "幼稚園", "習い事", "要対応"];
   const VIEW_MODES = ["list", "compact", "card"];
-  const VIEW_LABELS = { list: "☰リスト", compact: "≡小リスト", card: "⊞カード" };
+  const VIEW_ICONS = { list: "☰", compact: "≡", card: "⊞" };
+  const VIEW_NAMES = { list: "標準リスト", compact: "小リスト（2行）", card: "カード表示" };
+  const ROLES = ["both", "husband", "wife"];
+  const ROLE_LABELS = { both: "両方", husband: "夫", wife: "妻" };
 
   let allItems = [];
   let currentFilter = "all";
   let viewMode = "list";
+  let userRole = "both";
   let currentItem = null;
 
-  // 保存されたデフォルト表示を復元
-  function loadDefaultViewMode() {
+  function loadUserSettings() {
     try {
-      const saved = localStorage.getItem(VIEW_MODE_KEY);
-      if (VIEW_MODES.includes(saved)) viewMode = saved;
+      const savedView = localStorage.getItem(VIEW_MODE_KEY);
+      if (VIEW_MODES.includes(savedView)) viewMode = savedView;
+      const savedRole = localStorage.getItem(USER_ROLE_KEY);
+      if (ROLES.includes(savedRole)) userRole = savedRole;
     } catch (e) {}
-    updateViewButtonLabel();
+    updateTopButtons();
   }
 
-  function updateViewButtonLabel() {
-    document.getElementById("viewToggleBtn").textContent = VIEW_LABELS[viewMode] || "☰リスト";
+  function updateTopButtons() {
+    document.getElementById("viewToggleBtn").textContent = VIEW_ICONS[viewMode] || "☰";
+    const roleBtn = document.getElementById("roleToggleBtn");
+    roleBtn.textContent = ROLE_LABELS[userRole] || "両方";
+    roleBtn.className = "view-btn role-btn" + (userRole === "husband" ? " husband" : (userRole === "wife" ? " wife" : ""));
   }
 
-  // 表示切替（選んだ表示をそのまま次回起動のデフォルトに保存）
   function cycleViewMode() {
     const idx = VIEW_MODES.indexOf(viewMode);
     viewMode = VIEW_MODES[(idx + 1) % VIEW_MODES.length];
     try { localStorage.setItem(VIEW_MODE_KEY, viewMode); } catch (e) {}
-    updateViewButtonLabel();
+    updateTopButtons();
     renderList();
-    showToast(`${VIEW_LABELS[viewMode]}（デフォルトに設定）`);
+    showToast(`${VIEW_NAMES[viewMode]}（デフォルト保存）`);
   }
 
-  // 手動期限またはカレンダー自動登録テキストから期限日（YYYY-MM-DD）を取得
+  function cycleUserRole() {
+    const idx = ROLES.indexOf(userRole);
+    userRole = ROLES[(idx + 1) % ROLES.length];
+    try { localStorage.setItem(USER_ROLE_KEY, userRole); } catch (e) {}
+    updateTopButtons();
+    renderList();
+    const msg = userRole === "husband" ? "「未」を夫の未確認で絞り込みます"
+      : (userRole === "wife" ? "「未」を妻の未確認で絞り込みます" : "「未」を夫婦どちらかの未確認で絞り込みます");
+    showToast(msg);
+  }
+
   function getEffectiveDeadline(item) {
     if (item.deadline && /^\d{4}-\d{2}-\d{2}$/.test(item.deadline)) {
       return item.deadline;
@@ -277,13 +318,10 @@
     const cal = String(item.calendar || "").trim();
     if (!cal || cal === "なし") return "";
 
-    // パターン1: 2026/12/20 または 2026-12-20 または 2026年12月20日
     let m = cal.match(/(20\d{2})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/);
     if (m) {
       return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
     }
-
-    // パターン2: 12/20 または 12月20日（年はプリント日付または現在年から補完）
     m = cal.match(/(?:^|[^\d])(\d{1,2})[\/月](\d{1,2})(?:日|[^\d]|$)/);
     if (m) {
       const month = Number(m[1]);
@@ -296,7 +334,6 @@
           baseYear = Number(dm[1]);
           baseMonth = Number(dm[2]);
         }
-        // 11〜12月のプリントで1〜3月の期限なら翌年扱い
         if (baseMonth >= 11 && month <= 3) baseYear += 1;
         return `${baseYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       }
@@ -304,9 +341,33 @@
     return "";
   }
 
+  // 期限までの日数に応じてバッジの色・文言を切り替え
+  function buildDeadlineBadge(dlStr, isShort) {
+    if (!dlStr) return "";
+    const parts = dlStr.split("-");
+    if (parts.length !== 3) return `<span class="deadline-pill">期限 ${dlStr}</span>`;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    const md = `${parts[1]}/${parts[2]}`;
+
+    if (diffDays < 0) {
+      return `<span class="deadline-pill dl-overdue">⚠️期限切れ ${md}</span>`;
+    }
+    if (diffDays === 0) {
+      return `<span class="deadline-pill dl-soon">🔥今日まで</span>`;
+    }
+    if (diffDays <= 3) {
+      return `<span class="deadline-pill dl-soon">⚠️あと${diffDays}日 (${md})</span>`;
+    }
+    return `<span class="deadline-pill">期限 ${isShort ? md : dlStr}</span>`;
+  }
+
   // 起動直後に＋追加ボタンとキャッシュを即座に表示
   (function initInstantUI() {
-    loadDefaultViewMode();
+    loadUserSettings();
 
     const link = document.getElementById("unprocessedLink");
     if (UNPROCESSED_FOLDER_URL && UNPROCESSED_FOLDER_URL.startsWith("http")) {
@@ -332,9 +393,9 @@
     } catch (e) {}
   })();
 
-  window.onload = async () => {
+  async function fetchLatestData(isManual) {
     const syncBar = document.getElementById("syncBar");
-    if (allItems.length > 0) syncBar.style.display = "block";
+    if (allItems.length > 0 || isManual) syncBar.style.display = "block";
 
     try {
       const res = await fetch(GAS_API_URL);
@@ -351,16 +412,20 @@
       saveLocalCache();
       renderFilterChips();
       renderList();
+      if (isManual) showToast("最新データに更新しました");
     } catch (err) {
       if (allItems.length === 0) {
         document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
       } else {
-        showToast("最新データの取得に失敗（キャッシュ表示中）");
+        showToast("更新に失敗しました（キャッシュ表示中）");
       }
     } finally {
       syncBar.style.display = "none";
     }
-  };
+  }
+
+  window.onload = () => fetchLatestData(false);
+  function refreshData() { fetchLatestData(true); }
 
   function saveLocalCache() {
     try {
@@ -380,7 +445,7 @@
     }
   });
 
-  // 最下部フィルタ：全、未、コナ、モナ、★、👀、以下その他タグ
+  // 最下部フィルタ：全、未、コナ、モナ、★、👀、💬、以下その他タグ
   function renderFilterChips() {
     const fixedChips = [
       { key: "all", label: "全" },
@@ -388,7 +453,8 @@
       { key: "tag:コナ", label: "コナ" },
       { key: "tag:モナ", label: "モナ" },
       { key: "star", label: "★" },
-      { key: "watching", label: "👀" }
+      { key: "watching", label: "👀" },
+      { key: "memo", label: "💬" }
     ];
 
     const restTags = new Set(PRESET_TAGS.filter(t => t !== "コナ" && t !== "モナ"));
@@ -418,16 +484,21 @@
     const sortType = document.getElementById("sortSelect").value;
 
     let filtered = allItems.filter(item => {
-      if (currentFilter === "unchecked" && (item.husbandChecked && item.wifeChecked)) return false;
+      if (currentFilter === "unchecked") {
+        if (userRole === "husband" && item.husbandChecked) return false;
+        if (userRole === "wife" && item.wifeChecked) return false;
+        if (userRole === "both" && item.husbandChecked && item.wifeChecked) return false;
+      }
       if (currentFilter === "watching" && !item.watching) return false;
       if (currentFilter === "star" && !item.starred) return false;
+      if (currentFilter === "memo" && !String(item.memo || "").trim()) return false;
       if (currentFilter.startsWith("tag:")) {
         const tag = currentFilter.slice(4);
         if (!(item.tags || []).includes(tag)) return false;
       }
       if (q) {
         const effDl = getEffectiveDeadline(item);
-        const text = `${item.title} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.date} ${effDl} ${item.calendar}`.toLowerCase();
+        const text = `${item.title} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.memo || ""} ${item.date} ${effDl} ${item.calendar}`.toLowerCase();
         if (!text.includes(q)) return false;
       }
       return true;
@@ -456,6 +527,7 @@
     if (viewMode === "card") {
       container.innerHTML = filtered.map(item => {
         const dl = getEffectiveDeadline(item);
+        const hasMemo = Boolean(String(item.memo || "").trim());
         return `
         <div class="card ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="thumb-wrap">
@@ -464,6 +536,7 @@
               ${item.pinned ? `<span>📌</span>` : ""}
               ${item.watching ? `<span>👀</span>` : ""}
               ${item.starred ? `<span>⭐</span>` : ""}
+              ${hasMemo ? `<span>💬</span>` : ""}
             </div>
             ${item.count > 1 ? `<div class="badge-count">全${item.count}枚</div>` : ""}
           </div>
@@ -471,7 +544,7 @@
             <div class="meta"><span>${item.date}</span></div>
             <div class="title">${escapeHtml(item.title)}</div>
             <div class="tag-row">
-              ${dl ? `<span class="deadline-pill">期限 ${dl.slice(5)}</span>` : ""}
+              ${buildDeadlineBadge(dl, true)}
               ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
             </div>
             <div class="checks" style="margin-top:auto; padding-top:4px;">
@@ -484,12 +557,13 @@
     } else if (viewMode === "compact") {
       container.innerHTML = filtered.map(item => {
         const dl = getEffectiveDeadline(item);
-        const icons = `${item.pinned ? '📌' : ''}${item.watching ? '👀' : ''}${item.starred ? '⭐' : ''}`;
+        const hasMemo = Boolean(String(item.memo || "").trim());
+        const icons = `${item.pinned ? '📌' : ''}${item.watching ? '👀' : ''}${item.starred ? '⭐' : ''}${hasMemo ? '💬' : ''}`;
         return `
         <div class="compact-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="compact-row1">
             <div class="compact-title">${icons ? icons + ' ' : ''}${escapeHtml(item.title)}</div>
-            ${dl ? `<span class="deadline-pill">期限 ${dl.slice(5)}</span>` : ""}
+            ${buildDeadlineBadge(dl, true)}
           </div>
           <div class="compact-row2">
             <div class="compact-meta">
@@ -506,19 +580,21 @@
     } else {
       container.innerHTML = filtered.map(item => {
         const dl = getEffectiveDeadline(item);
+        const memoText = String(item.memo || "").trim();
         return `
         <div class="list-item ${item.pinned ? 'pinned-card' : ''} ${item.grayedOut ? 'grayed-item' : ''}" onclick="openDetail('${escapeHtml(item.groupId)}')">
           <div class="list-top">
-            <span>${item.pinned ? '📌 ' : ''}${item.watching ? '👀 ' : ''}${item.starred ? '⭐ ' : ''}${item.date}${item.count > 1 ? `（全${item.count}枚）` : ''}</span>
+            <span>${item.pinned ? '📌 ' : ''}${item.watching ? '👀 ' : ''}${item.starred ? '⭐ ' : ''}${memoText ? '💬 ' : ''}${item.date}${item.count > 1 ? `（全${item.count}枚）` : ''}</span>
             <div class="checks">
               <span class="chk ${item.husbandChecked ? 'done' : ''}">夫${item.husbandChecked ? '✓' : ''}</span>
               <span class="chk ${item.wifeChecked ? 'done' : ''}">妻${item.wifeChecked ? '✓' : ''}</span>
             </div>
           </div>
           <div class="list-title">${escapeHtml(item.title)}</div>
+          ${memoText ? `<div class="memo-preview">💬 ${escapeHtml(memoText)}</div>` : ""}
           <div class="list-bottom">
             <div class="tag-row">
-              ${dl ? `<span class="deadline-pill">期限 ${dl}</span>` : ""}
+              ${buildDeadlineBadge(dl, false)}
               ${(item.tags || []).map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("")}
             </div>
           </div>
@@ -556,6 +632,7 @@
     }
 
     document.getElementById("editTitle").value = currentItem.title;
+    document.getElementById("editMemo").value = currentItem.memo || "";
     document.getElementById("editDeadline").value = getEffectiveDeadline(currentItem) || "";
     document.getElementById("metaDetail").textContent = `${currentItem.date} ｜ ${currentItem.genre} ｜ ${currentItem.media}`;
     document.getElementById("summaryText").textContent = currentItem.summary || "（要約なし）";
@@ -599,6 +676,25 @@
     } catch (err) {
       showToast("保存エラー: " + err.message);
     }
+  }
+
+  function saveMemo() {
+    const val = document.getElementById("editMemo").value.trim();
+    currentItem.memo = val;
+    showToast("メモを保存中...");
+    postUpdate(currentItem.rowIndex, { memo: val }, "メモを保存しました");
+  }
+
+  function deleteCurrentItem() {
+    if (!currentItem) return;
+    if (!confirm(`「${currentItem.title}」を一覧から削除しますか？\n（スプレッドシート上には残るため後から復元できます）`)) {
+      return;
+    }
+    const targetRow = currentItem.rowIndex;
+    const targetGid = currentItem.groupId;
+    allItems = allItems.filter(x => x.groupId !== targetGid);
+    closeDetail();
+    postUpdate(targetRow, { deleted: true }, "プリントを削除しました");
   }
 
   function renderTagEditor() {
