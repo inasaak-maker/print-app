@@ -449,41 +449,65 @@
   let secureCountTimer = null;
 
   // =========================================================
-  // 一定時間（30分）認証セッション管理
+  // 一定時間（30分）認証セッション管理（メモリ＋localStorage併用）
   // =========================================================
+  let memoryAuthPass = "";
+  let memoryAuthExpiresAt = 0;
+
   function getValidAuthPass() {
+    const now = Date.now();
+    // 1. メモリ上の有効期限を確認（localStorage制限環境でも確実に維持）
+    if (memoryAuthPass && memoryAuthExpiresAt && now < memoryAuthExpiresAt) {
+      return memoryAuthPass;
+    }
+    // 2. localStorageを確認（再読み込み後も維持）
     try {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (!raw) return "";
-      const obj = JSON.parse(raw);
-      if (obj && obj.pass && obj.expiresAt && Date.now() < obj.expiresAt) {
-        return obj.pass;
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && obj.pass && obj.expiresAt && now < obj.expiresAt) {
+          memoryAuthPass = obj.pass;
+          memoryAuthExpiresAt = obj.expiresAt;
+          return obj.pass;
+        }
+        localStorage.removeItem(AUTH_STORAGE_KEY);
       }
-      localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch (e) {}
+    memoryAuthPass = "";
+    memoryAuthExpiresAt = 0;
     return "";
   }
 
   function getAuthRemainMinutes() {
-    try {
-      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (!raw) return 0;
-      const obj = JSON.parse(raw);
-      if (obj && obj.expiresAt && Date.now() < obj.expiresAt) {
-        return Math.max(1, Math.ceil((obj.expiresAt - Date.now()) / 60000));
-      }
-    } catch (e) {}
+    const now = Date.now();
+    let exp = memoryAuthExpiresAt;
+    if (!exp || now >= exp) {
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && obj.expiresAt) exp = obj.expiresAt;
+        }
+      } catch (e) {}
+    }
+    if (exp && now < exp) {
+      return Math.max(1, Math.ceil((exp - now) / 60000));
+    }
     return 0;
   }
 
   function saveAuthPass(pass) {
+    const expiresAt = Date.now() + (AUTH_TTL_MINUTES * 60 * 1000);
+    memoryAuthPass = pass;
+    memoryAuthExpiresAt = expiresAt;
     try {
-      const expiresAt = Date.now() + (AUTH_TTL_MINUTES * 60 * 1000);
       localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ pass, expiresAt }));
     } catch (e) {}
   }
 
   function clearAuthPass() {
+    memoryAuthPass = "";
+    memoryAuthExpiresAt = 0;
     try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
     secureUnlocked = false;
   }
@@ -599,9 +623,9 @@
   // サイドバーから分類を選んだとき（排他的選択）
   async function selectFolder(folderKey) {
     enforceAuthExpiry();
-    if (isSecureFolderKey(folderKey) && !secureUnlocked) {
+    if (isSecureFolderKey(folderKey)) {
       closeDrawer();
-      const ok = await requestPasscodeAndUnlock("「家（暮らし・家計・手続）」を開くため、家族の合言葉を入力してください");
+      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を開くため、家族の合言葉を入力してください");
       if (!ok) return false;
     } else {
       closeDrawer();
@@ -628,10 +652,9 @@
       nextFolder = "all";
     }
 
-    if (nextFolder === "group:secure" && !secureUnlocked) {
-      const ok = await requestPasscodeAndUnlock("「家（暮らし・家計・手続）」を表示するため、家族の合言葉を入力してください");
+    if (nextFolder === "group:secure") {
+      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を表示するため、家族の合言葉を入力してください");
       if (!ok) {
-        // キャンセル時は「すべて」へ戻して操作が詰まらないようにする
         nextFolder = "all";
       }
     }
@@ -649,12 +672,25 @@
     showToast(label);
   }
 
+  // すでに有効な合言葉があれば再入力を求めずに自動解除する
+  async function ensureSecureUnlocked(promptMsg) {
+    if (secureUnlocked && getValidAuthPass()) return true;
+    const saved = getValidAuthPass();
+    if (saved) {
+      return await verifyAndUnlockPass(saved, true);
+    }
+    return await requestPasscodeAndUnlock(promptMsg);
+  }
+
   async function requestPasscodeAndUnlock(promptMsg) {
     const input = prompt(promptMsg || "家族の合言葉を入力してください");
     if (!input) return false;
     const pass = input.trim();
     if (!pass) return false;
+    return await verifyAndUnlockPass(pass, false);
+  }
 
+  async function verifyAndUnlockPass(pass, isSilent) {
     const syncBar = document.getElementById("syncBar");
     syncBar.textContent = "認証・データ取得中...";
     syncBar.style.display = "block";
@@ -663,7 +699,8 @@
       const data = await res.json();
       if (data.status !== "ok") throw new Error(data.message || "取得エラー");
       if (!data.secureUnlocked) {
-        showToast("合言葉が違います");
+        clearAuthPass();
+        if (!isSilent) showToast("合言葉が違います");
         return false;
       }
       saveAuthPass(pass);
@@ -673,7 +710,7 @@
       hideSecureHitBar();
       renderFilterChips();
       renderList();
-      showToast(`認証しました（${AUTH_TTL_MINUTES}分間有効）`);
+      if (!isSilent) showToast(`認証しました（${AUTH_TTL_MINUTES}分間有効）`);
       return true;
     } catch (err) {
       showToast("通信エラー: " + err.message);
@@ -685,7 +722,7 @@
   }
 
   async function unlockForCurrentQuery() {
-    const ok = await requestPasscodeAndUnlock("該当する「家（暮らし・家計・手続）」の書類を表示するため、合言葉を入力してください");
+    const ok = await ensureSecureUnlocked("該当する「家（暮らし・家計・手続）」の書類を表示するため、合言葉を入力してください");
     if (ok) {
       renderList();
     }
