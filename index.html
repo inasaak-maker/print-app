@@ -88,6 +88,35 @@
       border-radius: 999px; font-size: 11.5px; white-space: nowrap;
     }
 
+    /* パスワード入力モーダル（テンキー入力デフォルト） */
+    .pass-modal-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pass-modal-backdrop.open { display: flex; }
+    .pass-modal {
+      width: 100%; max-width: 320px; background: var(--card); border-radius: 14px;
+      padding: 18px 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .pass-modal-title { font-size: 15px; font-weight: 800; color: var(--secure); text-align: center; }
+    .pass-modal-msg { font-size: 12.5px; color: var(--sub); text-align: center; line-height: 1.5; }
+    .pass-input {
+      width: 100%; padding: 12px; font-size: 20px; font-weight: 700; text-align: center;
+      letter-spacing: 0.25em; border: 2px solid var(--border); border-radius: 10px;
+      outline: none; background: #f9fafb;
+    }
+    .pass-input:focus { border-color: var(--secure); background: #fff; }
+    .pass-modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+    .pass-btn-cancel {
+      padding: 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: #f3f4f6; color: #374151; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .pass-btn-ok {
+      padding: 10px; border-radius: 9px; border: none;
+      background: var(--secure); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
     /* 左スライドサイドバー（階層ツリー構造） */
     .drawer-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.42); display: none; }
     .drawer-backdrop.open { display: block; }
@@ -111,13 +140,8 @@
 
     .tree-group { margin-top: 8px; }
     .tree-children {
-      margin-left: 16px;
-      padding-left: 8px;
-      border-left: 2px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      margin-top: 2px;
+      margin-left: 16px; padding-left: 8px; border-left: 2px solid var(--border);
+      display: flex; flex-direction: column; gap: 2px; margin-top: 2px;
     }
     .folder-item {
       width: 100%; border: none; background: none; text-align: left;
@@ -138,9 +162,7 @@
     .folder-item.secure-item.active .folder-count { background: rgba(15,118,110,0.15); color: var(--secure); }
 
     /* 起動時のデフォルト表示設定ボックス */
-    .default-scope-box {
-      padding: 10px 14px; border-top: 1px solid var(--border); background: #f9fafb;
-    }
+    .default-scope-box { padding: 10px 14px; border-top: 1px solid var(--border); background: #f9fafb; }
     .default-scope-label { font-size: 11.5px; font-weight: 700; color: var(--sub); margin-bottom: 7px; }
     .default-scope-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .ds-btn {
@@ -161,7 +183,7 @@
       background: #fff; color: #374151; font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
 
-    /* 最下部固定フィルタバー（押しやすい大きめサイズ） */
+    /* 最下部固定フィルタバー */
     .bottom-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       background: var(--card); border-top: 1px solid var(--border);
@@ -179,7 +201,6 @@
     }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* 左端の大分類サイクルボタン（全 / 子 / 家） */
     .chip.scope-chip { font-weight: 800; border-width: 2px; padding: 9px 15px; }
     .chip.scope-all { background: #1f2937; color: #fff; border-color: #1f2937; }
     .chip.scope-daily { background: #1a73e8; color: #fff; border-color: #1a73e8; }
@@ -320,7 +341,6 @@
 
 <div id="syncBar" class="sync-bar">最新データを確認中...</div>
 
-<!-- 未認証時に重要書類へヒットした場合だけ出るバー -->
 <div id="secureHitBar" class="secure-hit-bar" onclick="unlockForCurrentQuery()">
   <span id="secureHitText">🔒 他に該当する書類があります</span>
   <span class="secure-hit-btn">合言葉で表示</span>
@@ -328,7 +348,20 @@
 
 <div id="listContainer" class="list-view"><div class="loading">読み込み中...</div></div>
 
-<!-- 左スライドサイドバー（階層ツリー分類＋デフォルト表示設定） -->
+<!-- パスワード入力モーダル（テンキーデフォルト） -->
+<div id="passModal" class="pass-modal-backdrop" onclick="if(event.target===this) resolvePassModal(null)">
+  <div class="pass-modal">
+    <div class="pass-modal-title">🔒 家族の合言葉</div>
+    <div id="passModalMsg" class="pass-modal-msg">合言葉を入力してください</div>
+    <input id="passModalInput" class="pass-input" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="数字を入力" onkeydown="if(event.key==='Enter') submitPassModal()">
+    <div class="pass-modal-actions">
+      <button class="pass-btn-cancel" onclick="resolvePassModal(null)">キャンセル</button>
+      <button class="pass-btn-ok" onclick="submitPassModal()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- 左スライドサイドバー -->
 <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
 <aside id="folderDrawer" class="drawer">
   <div class="drawer-header">
@@ -346,7 +379,7 @@
   </div>
 </aside>
 
-<!-- 最下部固定フィルタバー（左端：大分類切替 ＋ 右側：タグ・ステータス） -->
+<!-- 最下部固定フィルタバー -->
 <footer class="bottom-bar">
   <div class="chips" id="filterChips"></div>
 </footer>
@@ -420,7 +453,8 @@
 <div id="toast" class="toast">保存しました</div>
 
 <script>
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwG9YVrHBK6S3BTqI2rZgKRwiEchf0tG290APi1kIpGPBs6tMqaYcPTIlM2hrfpKV5Eug/exec";
+  // ★STEP 1で確認した「デプロイを管理」の最新URLと一致しているか確認してください
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbym6EHZgSZCEH7FlkaRnr0qYeBxd56rI2bDTi3n3Rz8CDHsE-e4Timj6KdNXOe0R_rySQ/exec";
   const UNPROCESSED_FOLDER_URL = "https://drive.google.com/drive/folders/1sN6CCtsGay0c7MhhQ5IgaERb_tCr35F-?hl=ja";
 
   const AUTH_TTL_MINUTES = 30;
@@ -465,7 +499,48 @@
   let secureCountTimer = null;
 
   // =========================================================
-  // 一定時間（30分）認証セッション管理（メモリ＋localStorage併用）
+  // テンキー入力デフォルトのパスワードモーダル制御
+  // =========================================================
+  let passModalResolver = null;
+
+  function openPassModal(msg) {
+    return new Promise(resolve => {
+      passModalResolver = resolve;
+      document.getElementById("passModalMsg").textContent = msg || "家族の合言葉を入力してください";
+      const input = document.getElementById("passModalInput");
+      input.value = "";
+      document.getElementById("passModal").classList.add("open");
+      setTimeout(() => input.focus(), 80);
+    });
+  }
+
+  function submitPassModal() {
+    const val = document.getElementById("passModalInput").value.trim();
+    resolvePassModal(val || null);
+  }
+
+  function resolvePassModal(result) {
+    document.getElementById("passModal").classList.remove("open");
+    document.getElementById("passModalInput").blur();
+    if (passModalResolver) {
+      const fn = passModalResolver;
+      passModalResolver = null;
+      fn(result);
+    }
+  }
+
+  // 古いGASデータでもuidを補完して詳細画面が開けるように正規化
+  function normalizeItems(items) {
+    return (items || []).map((item, idx) => ({
+      ...item,
+      uid: item.uid || `legacy_${item.groupId || idx}_${item.rowIndex || idx}`,
+      folder: item.folder || "04_家族・地域・その他",
+      isSecure: Boolean(item.isSecure)
+    }));
+  }
+
+  // =========================================================
+  // 一定時間（30分）認証セッション管理
   // =========================================================
   let memoryAuthPass = "";
   let memoryAuthExpiresAt = 0;
@@ -582,7 +657,6 @@
       const savedScope = localStorage.getItem(DEFAULT_SCOPE_KEY);
       if (VALID_SCOPES.includes(savedScope)) {
         defaultScope = savedScope;
-        // 起動直後は未認証なら一時的にallにし、読み込み完了後に家へ切り替える
         currentFolder = (savedScope === "group:secure" && !getValidAuthPass()) ? "all" : savedScope;
       }
     } catch (e) {}
@@ -665,7 +739,7 @@
     enforceAuthExpiry();
     if (isSecureFolderKey(folderKey)) {
       closeDrawer();
-      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を開くため、家族の合言葉を入力してください");
+      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を開くため、合言葉を入力してください");
       if (!ok) return false;
     } else {
       closeDrawer();
@@ -692,7 +766,7 @@
     }
 
     if (nextFolder === "group:secure") {
-      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を表示するため、家族の合言葉を入力してください");
+      const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を表示するため、合言葉を入力してください");
       if (!ok) nextFolder = "all";
     }
 
@@ -719,9 +793,7 @@
   }
 
   async function requestPasscodeAndUnlock(promptMsg) {
-    const input = prompt(promptMsg || "家族の合言葉を入力してください");
-    if (!input) return false;
-    const pass = input.trim();
+    const pass = await openPassModal(promptMsg);
     if (!pass) return false;
     return await verifyAndUnlockPass(pass, false);
   }
@@ -734,6 +806,13 @@
       const res = await fetch(`${GAS_API_URL}?pass=${encodeURIComponent(pass)}`);
       const data = await res.json();
       if (data.status !== "ok") throw new Error(data.message || "取得エラー");
+
+      // GASが古いバージョン（v7以前）だった場合の検知
+      if (typeof data.secureUnlocked === "undefined") {
+        showToast("GASのURLが古いか、新バージョン未デプロイです");
+        return false;
+      }
+
       if (!data.secureUnlocked) {
         clearAuthPass();
         if (!isSilent) showToast("合言葉が違います");
@@ -741,7 +820,7 @@
       }
       saveAuthPass(pass);
       secureUnlocked = true;
-      allItems = data.items || [];
+      allItems = normalizeItems(data.items);
       saveDailyLocalCache();
       hideSecureHitBar();
       renderFilterChips();
@@ -758,7 +837,7 @@
   }
 
   async function unlockForCurrentQuery() {
-    const ok = await ensureSecureUnlocked("該当する「家（暮らし・家計・手続）」の書類を表示するため、合言葉を入力してください");
+    const ok = await ensureSecureUnlocked("該当する「家」の書類を表示するため、合言葉を入力してください");
     if (ok) renderList();
   }
 
@@ -935,7 +1014,7 @@
   }
 
   // =========================================================
-  // 起動キャッシュ（日常プリントのみ保存し安全性を確保）
+  // 起動キャッシュ
   // =========================================================
   (function initInstantUI() {
     loadUserSettings();
@@ -951,7 +1030,7 @@
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed.items)) {
-          allItems = parsed.items;
+          allItems = normalizeItems(parsed.items);
           renderFilterChips();
           renderList();
         }
@@ -980,7 +1059,7 @@
       const data = await res.json();
       if (data.status !== "ok") throw new Error(data.message || "取得エラー");
 
-      allItems = data.items || [];
+      allItems = normalizeItems(data.items);
       secureUnlocked = Boolean(data.secureUnlocked);
       if (pass && !secureUnlocked) clearAuthPass();
 
@@ -996,7 +1075,6 @@
       updateActiveFolderBar();
       renderList();
 
-      // 初回起動時：デフォルト表示が「家」かつ未認証なら合言葉を確認
       if (!isManual && defaultScope === "group:secure" && !secureUnlocked) {
         const ok = await ensureSecureUnlocked("起動時のデフォルト表示「家」を開くため、合言葉を入力してください");
         if (ok) {
@@ -1033,7 +1111,7 @@
   });
 
   // =========================================================
-  // 最下部バー：左端（全/子/家 サイクル）＋ 状態・タグ（トグル式）
+  // 最下部バー・一覧描画
   // =========================================================
   function renderFilterChips() {
     let scopeLabel = "全";
