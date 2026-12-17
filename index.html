@@ -137,8 +137,22 @@
     .folder-item.active .folder-count { background: rgba(26,115,232,0.15); color: var(--primary); }
     .folder-item.secure-item.active .folder-count { background: rgba(15,118,110,0.15); color: var(--secure); }
 
-    .drawer-footer {
+    /* 起動時のデフォルト表示設定ボックス */
+    .default-scope-box {
       padding: 10px 14px; border-top: 1px solid var(--border); background: #f9fafb;
+    }
+    .default-scope-label { font-size: 11.5px; font-weight: 700; color: var(--sub); margin-bottom: 7px; }
+    .default-scope-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .ds-btn {
+      padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; font-size: 12.5px; font-weight: 700; color: var(--text); cursor: pointer;
+    }
+    .ds-btn.active-all { background: #1f2937; border-color: #1f2937; color: #fff; }
+    .ds-btn.active-daily { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .ds-btn.active-secure { background: var(--secure); border-color: var(--secure); color: #fff; }
+
+    .drawer-footer {
+      padding: 10px 14px; border-top: 1px solid var(--border); background: #f0fdfa;
       display: none; align-items: center; justify-content: space-between; gap: 8px;
       font-size: 11.5px; color: var(--secure); font-weight: 600;
     }
@@ -166,17 +180,11 @@
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     /* 左端の大分類サイクルボタン（全 / 子 / 家） */
-    .chip.scope-chip {
-      font-weight: 800;
-      border-width: 2px;
-      padding: 9px 15px;
-    }
+    .chip.scope-chip { font-weight: 800; border-width: 2px; padding: 9px 15px; }
     .chip.scope-all { background: #1f2937; color: #fff; border-color: #1f2937; }
     .chip.scope-daily { background: #1a73e8; color: #fff; border-color: #1a73e8; }
     .chip.scope-secure { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .chip-divider {
-      flex: 0 0 1px; width: 1px; height: 24px; background: var(--border);
-    }
+    .chip-divider { flex: 0 0 1px; width: 1px; height: 24px; background: var(--border); }
 
     .sync-bar { font-size: 11px; color: var(--primary); text-align: center; padding: 4px; background: #eff6ff; display: none; }
 
@@ -277,9 +285,10 @@
     .tag-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
 
     .input-row { display: flex; gap: 6px; align-items: center; }
-    .text-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .text-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; min-width: 0; }
     .memo-area { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; background: #fffef5; }
     .btn-save { padding: 8px 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-clear { padding: 8px 12px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #dc2626; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn-delete { width: 100%; padding: 10px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #dc2626; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
     .info-block { background: #f9fafb; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
     .loading { text-align: center; padding: 40px; color: var(--sub); font-size: 14px; }
@@ -319,7 +328,7 @@
 
 <div id="listContainer" class="list-view"><div class="loading">読み込み中...</div></div>
 
-<!-- 左スライドサイドバー（階層ツリー分類） -->
+<!-- 左スライドサイドバー（階層ツリー分類＋デフォルト表示設定） -->
 <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
 <aside id="folderDrawer" class="drawer">
   <div class="drawer-header">
@@ -327,6 +336,10 @@
     <button class="drawer-close" onclick="closeDrawer()">✕</button>
   </div>
   <div id="drawerBody" class="drawer-body"></div>
+  <div class="default-scope-box">
+    <div class="default-scope-label">⚙️ 起動時のデフォルト表示</div>
+    <div id="defaultScopeBtns" class="default-scope-btns"></div>
+  </div>
   <div id="drawerFooter" class="drawer-footer">
     <span id="authRemainText">🔓 認証中</span>
     <button class="lock-now-btn" onclick="lockNow()">今すぐロック</button>
@@ -382,7 +395,8 @@
       <div class="section-label">期限設定（Googleカレンダー『プリント抽出予定』へ自動反映）</div>
       <div class="input-row">
         <input id="editDeadline" class="text-input" type="date">
-        <button class="btn-save" onclick="saveDeadline()">期限を反映</button>
+        <button class="btn-save" onclick="saveDeadline()">反映</button>
+        <button class="btn-clear" onclick="clearDeadline()">消去</button>
       </div>
     </div>
 
@@ -406,15 +420,15 @@
 <div id="toast" class="toast">保存しました</div>
 
 <script>
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbym6EHZgSZCEH7FlkaRnr0qYeBxd56rI2bDTi3n3Rz8CDHsE-e4Timj6KdNXOe0R_rySQ/exec";
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwG9YVrHBK6S3BTqI2rZgKRwiEchf0tG290APi1kIpGPBs6tMqaYcPTIlM2hrfpKV5Eug/exec";
   const UNPROCESSED_FOLDER_URL = "https://drive.google.com/drive/folders/1sN6CCtsGay0c7MhhQ5IgaERb_tCr35F-?hl=ja";
 
-  // ★認証の有効時間（分）
   const AUTH_TTL_MINUTES = 30;
 
   const CACHE_KEY = "family_prints_cache_v8_daily";
   const VIEW_MODE_KEY = "family_prints_default_view";
   const USER_ROLE_KEY = "family_prints_user_role";
+  const DEFAULT_SCOPE_KEY = "family_prints_default_scope";
   const AUTH_STORAGE_KEY = "family_prints_auth_session";
 
   const PRESET_TAGS = ["コナ", "モナ", "パパ", "ママ", "家族", "小学校", "幼稚園", "習い事", "要対応"];
@@ -438,10 +452,12 @@
   const VIEW_NAMES = { list: "標準リスト", compact: "小リスト（2行）", card: "カード表示" };
   const ROLES = ["both", "husband", "wife"];
   const ROLE_LABELS = { both: "両方", husband: "夫", wife: "妻" };
+  const VALID_SCOPES = ["all", "group:daily", "group:secure"];
 
   let allItems = [];
-  let currentFolder = "all";   // "all" | "group:daily" | "group:secure" | "folder:<name>"
-  let currentFilter = "none";  // "none" | "unchecked" | "star" | "watching" | "memo" | "tag:<name>"
+  let defaultScope = "all";
+  let currentFolder = "all";
+  let currentFilter = "none";
   let viewMode = "list";
   let userRole = "both";
   let secureUnlocked = false;
@@ -456,11 +472,9 @@
 
   function getValidAuthPass() {
     const now = Date.now();
-    // 1. メモリ上の有効期限を確認（localStorage制限環境でも確実に維持）
     if (memoryAuthPass && memoryAuthExpiresAt && now < memoryAuthExpiresAt) {
       return memoryAuthPass;
     }
-    // 2. localStorageを確認（再読み込み後も維持）
     try {
       const raw = localStorage.getItem(AUTH_STORAGE_KEY);
       if (raw) {
@@ -557,7 +571,7 @@
   }
 
   // =========================================================
-  // 初期設定・UI操作
+  // 初期設定・デフォルト表示（全/子/家）設定
   // =========================================================
   function loadUserSettings() {
     try {
@@ -565,8 +579,35 @@
       if (VIEW_MODES.includes(savedView)) viewMode = savedView;
       const savedRole = localStorage.getItem(USER_ROLE_KEY);
       if (ROLES.includes(savedRole)) userRole = savedRole;
+      const savedScope = localStorage.getItem(DEFAULT_SCOPE_KEY);
+      if (VALID_SCOPES.includes(savedScope)) {
+        defaultScope = savedScope;
+        // 起動直後は未認証なら一時的にallにし、読み込み完了後に家へ切り替える
+        currentFolder = (savedScope === "group:secure" && !getValidAuthPass()) ? "all" : savedScope;
+      }
     } catch (e) {}
     updateTopButtons();
+    updateActiveFolderBar();
+  }
+
+  function setDefaultScope(scope) {
+    if (!VALID_SCOPES.includes(scope)) return;
+    defaultScope = scope;
+    try { localStorage.setItem(DEFAULT_SCOPE_KEY, scope); } catch (e) {}
+    renderDefaultScopeButtons();
+    const label = scope === "all" ? "全（すべて）"
+      : (scope === "group:daily" ? "子（こどもプリント）" : "家（暮らし・家計・手続）");
+    showToast(`起動時のデフォルトを「${label}」に設定しました`);
+  }
+
+  function renderDefaultScopeButtons() {
+    const el = document.getElementById("defaultScopeBtns");
+    if (!el) return;
+    el.innerHTML = `
+      <button class="ds-btn ${defaultScope === 'all' ? 'active-all' : ''}" onclick="setDefaultScope('all')">全</button>
+      <button class="ds-btn ${defaultScope === 'group:daily' ? 'active-daily' : ''}" onclick="setDefaultScope('group:daily')">子</button>
+      <button class="ds-btn ${defaultScope === 'group:secure' ? 'active-secure' : ''}" onclick="setDefaultScope('group:secure')">家</button>
+    `;
   }
 
   function updateTopButtons() {
@@ -620,7 +661,6 @@
     document.getElementById("folderDrawer").classList.remove("open");
   }
 
-  // サイドバーから分類を選んだとき（排他的選択）
   async function selectFolder(folderKey) {
     enforceAuthExpiry();
     if (isSecureFolderKey(folderKey)) {
@@ -640,7 +680,6 @@
     return true;
   }
 
-  // 下部バー左端のボタン：すべて(全) ➔ こどもプリント(子) ➔ 家(家) ➔ すべて(全)
   async function cycleScope() {
     enforceAuthExpiry();
     let nextFolder = "all";
@@ -654,9 +693,7 @@
 
     if (nextFolder === "group:secure") {
       const ok = await ensureSecureUnlocked("「家（暮らし・家計・手続）」を表示するため、家族の合言葉を入力してください");
-      if (!ok) {
-        nextFolder = "all";
-      }
+      if (!ok) nextFolder = "all";
     }
 
     currentFolder = nextFolder;
@@ -672,7 +709,6 @@
     showToast(label);
   }
 
-  // すでに有効な合言葉があれば再入力を求めずに自動解除する
   async function ensureSecureUnlocked(promptMsg) {
     if (secureUnlocked && getValidAuthPass()) return true;
     const saved = getValidAuthPass();
@@ -723,9 +759,7 @@
 
   async function unlockForCurrentQuery() {
     const ok = await ensureSecureUnlocked("該当する「家（暮らし・家計・手続）」の書類を表示するため、合言葉を入力してください");
-    if (ok) {
-      renderList();
-    }
+    if (ok) renderList();
   }
 
   function updateActiveFolderBar() {
@@ -805,6 +839,7 @@
     `;
 
     document.getElementById("drawerBody").innerHTML = html;
+    renderDefaultScopeButtons();
 
     const footer = document.getElementById("drawerFooter");
     if (secureUnlocked) {
@@ -829,11 +864,7 @@
 
   function scheduleSecureCountCheck() {
     if (secureCountTimer) clearTimeout(secureCountTimer);
-    if (secureUnlocked) {
-      hideSecureHitBar();
-      return;
-    }
-    if (currentFolder !== "all") {
+    if (secureUnlocked || currentFolder !== "all") {
       hideSecureHitBar();
       return;
     }
@@ -961,9 +992,23 @@
 
       saveDailyLocalCache();
       renderFilterChips();
+      updateTopButtons();
       updateActiveFolderBar();
       renderList();
-      if (isManual) showToast("最新データに更新しました");
+
+      // 初回起動時：デフォルト表示が「家」かつ未認証なら合言葉を確認
+      if (!isManual && defaultScope === "group:secure" && !secureUnlocked) {
+        const ok = await ensureSecureUnlocked("起動時のデフォルト表示「家」を開くため、合言葉を入力してください");
+        if (ok) {
+          currentFolder = "group:secure";
+          updateTopButtons();
+          updateActiveFolderBar();
+          renderFilterChips();
+          renderList();
+        }
+      } else if (isManual) {
+        showToast("最新データに更新しました");
+      }
     } catch (err) {
       if (allItems.length === 0) {
         document.getElementById("listContainer").innerHTML = `<div class="loading">読み込みエラー: ${err.message}</div>`;
@@ -1028,7 +1073,6 @@
     document.getElementById("filterChips").innerHTML = scopeBtnHtml + filterBtnsHtml;
   }
 
-  // 同じフィルタをもう一度押すと解除（トグル動作）
   function toggleFilter(filter) {
     currentFilter = (currentFilter === filter) ? "none" : filter;
     renderFilterChips();
@@ -1042,14 +1086,12 @@
     const sortType = document.getElementById("sortSelect").value;
 
     let filtered = allItems.filter(item => {
-      // 1. サイドバー / 大分類（排他的選択）
       if (currentFolder === "group:daily" && item.isSecure) return false;
       if (currentFolder === "group:secure" && !item.isSecure) return false;
       if (currentFolder.startsWith("folder:")) {
         if (item.folder !== currentFolder.slice(7)) return false;
       }
 
-      // 2. 下部バーのフィルタ（AND条件）
       if (currentFilter === "unchecked") {
         if (userRole === "husband" && item.husbandChecked) return false;
         if (userRole === "wife" && item.wifeChecked) return false;
@@ -1063,7 +1105,6 @@
         if (!(item.tags || []).includes(tag)) return false;
       }
 
-      // 3. キーワード検索
       if (q) {
         const effDl = getEffectiveDeadline(item);
         const text = `${item.title} ${item.folder} ${item.target} ${item.genre} ${(item.tags || []).join(" ")} ${item.summary} ${item.note || ""} ${item.memo || ""} ${item.date} ${effDl} ${item.calendar}`.toLowerCase();
@@ -1321,14 +1362,26 @@
 
   function saveDeadline() {
     const val = document.getElementById("editDeadline").value;
-    currentItem.deadline = val;
-    showToast("カレンダーに反映中...");
-    if (val) {
-      currentItem.calendar = `期限: ${val}（カレンダー登録済）`;
-      document.getElementById("calendarBlock").style.display = "block";
-      document.getElementById("calendarText").textContent = currentItem.calendar;
+    if (!val) {
+      clearDeadline();
+      return;
     }
+    currentItem.deadline = val;
+    currentItem.calendar = `期限: ${val}（カレンダー登録済）`;
+    document.getElementById("calendarBlock").style.display = "block";
+    document.getElementById("calendarText").textContent = currentItem.calendar;
+    showToast("カレンダーに反映中...");
     postUpdate(currentItem, { deadline: val }, "期限を保存しました");
+  }
+
+  function clearDeadline() {
+    document.getElementById("editDeadline").value = "";
+    currentItem.deadline = "";
+    currentItem.calendar = "なし";
+    document.getElementById("calendarBlock").style.display = "none";
+    document.getElementById("calendarText").textContent = "";
+    showToast("期限を消去中...");
+    postUpdate(currentItem, { deadline: "" }, "期限を消去しました");
   }
 
   function updatePageIndicator() {
